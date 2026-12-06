@@ -42,6 +42,10 @@ type Config struct {
 
 	// ChainSplitDots Whether to split chain methods by putting dots at the ends of lines
 	ChainSplitDots bool
+
+	// CompactArgs Whether to first try putting all the arguments (or parameters) of a split
+	// call (or function signature) together on one line, before putting one per line
+	CompactArgs bool
 }
 
 // NewDefaultConfig returns a [Config] with default values.
@@ -54,6 +58,7 @@ func NewDefaultConfig() *Config {
 		ReformatTags:    true,
 		DotFile:         "",
 		ChainSplitDots:  true,
+		CompactArgs:     false,
 	}
 }
 

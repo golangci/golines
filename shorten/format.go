@@ -208,11 +208,11 @@ func (s *Shortener) formatExpr(expr dst.Expr, force, isChain bool) {
 			s.formatExprs(e.Args, false, true)
 			s.formatExpr(e.Fun, shouldShorten, true)
 		} else {
-			for i, arg := range e.Args {
-				if shortenChildArgs {
-					formatList(arg, i)
-				}
+			if shortenChildArgs {
+				splitList(s, e.Args)
+			}
 
+			for _, arg := range e.Args {
 				s.formatExpr(arg, false, isChain)
 			}
 
@@ -242,7 +242,7 @@ func (s *Shortener) formatExpr(expr dst.Expr, force, isChain bool) {
 
 	case *dst.InterfaceType:
 		for _, method := range e.Methods.List {
-			if annotation.Has(method) {
+			if annotation.HasRecursive(method) {
 				s.formatExpr(method.Type, true, isChain)
 			}
 		}
@@ -307,8 +307,119 @@ func (s *Shortener) formatExprs(exprs []dst.Expr, force, isChain bool) {
 
 // formatFieldList formats a field list in a function declaration.
 func (s *Shortener) formatFieldList(fieldList *dst.FieldList) {
-	for i, field := range fieldList.List {
-		formatList(field, i)
+	splitList(s, fieldList.List)
+}
+
+// splitList splits a list of call arguments or parameters over several lines.
+//
+// By default, each element goes on its own line.
+// With CompactArgs, the elements first go together on one line of their own,
+// between the opening and the closing parenthesis;
+// if that line is still too long in the next round, they are then split one per line.
+func splitList[T dst.Node](s *Shortener, nodes []T) {
+	if s.config.CompactArgs && len(nodes) > 1 && listLayout(nodes) == layoutOther &&
+		!hasComments(nodes) {
+		for i, node := range nodes {
+			if i > 0 {
+				// An annotation here marks a line this one is joining;
+				// left in place, it would become a comment in the middle of the line.
+				annotation.Remove(node)
+			}
+
+			decorations := node.Decorations()
+
+			decorations.Before = dst.None
+			decorations.After = dst.None
+
+			if i == 0 {
+				decorations.Before = dst.NewLine
+			}
+
+			if i == len(nodes)-1 {
+				decorations.After = dst.NewLine
+			}
+		}
+
+		return
+	}
+
+	compact := s.config.CompactArgs && listLayout(nodes) == layoutCompact
+
+	for i, node := range nodes {
+		if compact {
+			// The annotation marks the compact line, which is being split now;
+			// left in place, it would also split the elements themselves.
+			annotation.Remove(node)
+		}
+
+		formatList(node, i)
+	}
+}
+
+type layout int
+
+const (
+	layoutOther      layout = iota
+	layoutCompact           // all elements on one line of their own
+	layoutOnePerLine        // each element on its own line
+)
+
+// hasComments tells whether comments other than annotations sit between the elements of a list.
+// Such a list is not compacted, since its comments would end up in the middle of a line.
+func hasComments[T dst.Node](nodes []T) bool {
+	for i, node := range nodes {
+		decorations := node.Decorations()
+
+		for _, comment := range decorations.End.All() {
+			if i < len(nodes)-1 || !annotation.Is(comment) {
+				return true
+			}
+		}
+
+		if i == 0 {
+			continue
+		}
+
+		for _, comment := range decorations.Start.All() {
+			if !annotation.Is(comment) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// listLayout tells how a list of elements is currently laid out.
+func listLayout[T dst.Node](nodes []T) layout {
+	if nodes[0].Decorations().Before != dst.NewLine ||
+		nodes[len(nodes)-1].Decorations().After != dst.NewLine {
+		return layoutOther
+	}
+
+	compact, onePerLine := true, true
+
+	for _, node := range nodes[:len(nodes)-1] {
+		if node.Decorations().After == dst.NewLine {
+			compact = false
+		} else {
+			onePerLine = false
+		}
+	}
+
+	for _, node := range nodes[1:] {
+		if node.Decorations().Before == dst.NewLine {
+			compact = false
+		}
+	}
+
+	switch {
+	case onePerLine:
+		return layoutOnePerLine
+	case compact:
+		return layoutCompact
+	default:
+		return layoutOther
 	}
 }
 

@@ -36,6 +36,10 @@ var (
 		"chain-split-dots",
 		"Split chained methods on the dots as opposed to the arguments").
 		Default("true").Bool()
+	compactArgs = kingpin.Flag(
+		"compact-args",
+		"Put the arguments of a split call together on one line when it fits, before one per line").
+		Default("false").Bool()
 	debugFlag = kingpin.Flag(
 		"debug",
 		"Show debug logs").Short('d').Default("false").Bool()
@@ -158,6 +162,7 @@ func NewRunner() *Runner {
 		ReformatTags:    deref(reformatTags),
 		DotFile:         deref(dotFile),
 		ChainSplitDots:  deref(chainSplitDots),
+		CompactArgs:     deref(compactArgs),
 	}
 
 	return &Runner{

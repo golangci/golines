@@ -115,6 +115,32 @@ myObj.Method(arg1, arg2, arg3).
 The original behavior can be used by running the tool with the
 `--no-chain-split-dots` flag.
 
+### Compact arguments
+
+By default, the arguments of a call (or the parameters of a function signature) that has to be
+split go one per line:
+
+```go
+helper.JSONResponse(
+	w,
+	http.StatusOK,
+	map[string]string{"message": "Password reset successfully"},
+)
+```
+
+With the `--compact-args` flag, they first go together on one line of their own,
+and only go one per line when that line is still too long:
+
+```go
+helper.JSONResponse(
+	w, http.StatusOK, map[string]string{"message": "Password reset successfully"},
+)
+```
+
+A list with comments between its elements is always split one per line.
+See the [before](shorten/testdata/compact_args/compact_args.go)
+and [after](shorten/testdata/compact_args/compact_args.go.golden) examples.
+
 ### Struct tag reformatting
 
 > [!IMPORTANT]

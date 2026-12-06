@@ -60,6 +60,9 @@ func HasRecursive[T dst.Node](node T) bool {
 	case *dst.InterfaceType:
 		return HasRecursive(n.Methods)
 
+	case *dst.FuncType:
+		return n.Params != nil && HasRecursive(n.Params)
+
 	case *dst.FieldList:
 		return slices.ContainsFunc(n.List, HasRecursive)
 
@@ -91,4 +94,11 @@ func has(decorations dst.Decorations) bool {
 	deco := decorations.All()
 
 	return len(deco) > 0 && Is(deco[len(deco)-1])
+}
+
+// Remove deletes the line length annotations at the start of the given AST node.
+func Remove(node dst.Node) {
+	decorations := node.Decorations()
+
+	decorations.Start.Replace(slices.DeleteFunc(decorations.Start.All(), Is)...)
 }
