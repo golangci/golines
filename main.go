@@ -258,8 +258,14 @@ func (r *Runner) processFile(path string, info fs.FileInfo, in io.Reader, rp *re
 		return nil
 	}
 
+	// The standard input has no real file path.
+	var filename string
+	if info != nil {
+		filename = path
+	}
+
 	// Do initial, non-line-length-aware formatting
-	result, err := r.extraFormatter.Format(context.Background(), content)
+	result, err := r.extraFormatter.Format(context.Background(), filename, content)
 	if err != nil {
 		return err
 	}
@@ -271,7 +277,7 @@ func (r *Runner) processFile(path string, info fs.FileInfo, in io.Reader, rp *re
 
 	if !r.extraFormatter.IsGofmtCompliant() {
 		// Do the final round of non-line-length-aware formatting after we've fixed up the comments
-		result, err = r.extraFormatter.Format(context.Background(), result)
+		result, err = r.extraFormatter.Format(context.Background(), filename, result)
 		if err != nil {
 			return err
 		}

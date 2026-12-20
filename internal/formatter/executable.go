@@ -53,7 +53,7 @@ func NewExecutable(rawCmd string) *Executable {
 	return e
 }
 
-func (e *Executable) Format(ctx context.Context, src []byte) ([]byte, error) {
+func (e *Executable) Format(ctx context.Context, filename string, src []byte) ([]byte, error) {
 	if e.skip {
 		return src, nil
 	}
@@ -66,7 +66,7 @@ func (e *Executable) Format(ctx context.Context, src []byte) ([]byte, error) {
 	// for compatibility with the existing behavior,
 	// but this can be changed in the future.
 	if e.cmd == defaultFormatter && len(e.args) == 0 {
-		return imports.Process("", src, nil)
+		return imports.Process(filename, src, nil)
 	}
 
 	return e.exec(ctx, src)
