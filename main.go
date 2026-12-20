@@ -102,24 +102,26 @@ func main() {
 
 	s := newSequencer(maxWeight, os.Stdout, os.Stderr)
 
-	run(s)
-
-	os.Exit(s.GetExitCode())
+	os.Exit(run(s))
 }
 
-func run(s *sequencer) {
+func run(s *sequencer) int {
 	if deref(versionFlag) {
 		printVersion(os.Stdout)
 
-		return
+		return 0
 	}
 
 	if deref(profile) != "" {
 		fdSem <- true
 
-		f, err := os.Create(*profile)
+		f, err := os.Create(deref(profile))
 		if err != nil {
+			<-fdSem
+
 			s.AddReport(fmt.Errorf("creating cpu profile: %w", err))
+
+			return s.GetExitCode()
 		}
 
 		defer func() {
@@ -128,12 +130,19 @@ func run(s *sequencer) {
 			<-fdSem
 		}()
 
-		_ = pprof.StartCPUProfile(f)
+		err = pprof.StartCPUProfile(f)
+		if err != nil {
+			s.AddReport(fmt.Errorf("starting cpu profile: %w", err))
+
+			return s.GetExitCode()
+		}
 
 		defer pprof.StopCPUProfile()
 	}
 
 	NewRunner().run(s)
+
+	return s.GetExitCode()
 }
 
 type Runner struct {
